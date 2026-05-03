@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>فاتح البرمجيات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-container">
+    <!-- Boot screen overlay (shown before Phaser starts) -->
+    <div id="boot-overlay">
+      <h1>فاتح البرمجيات</h1>
+      <p>رحلة القيم والحكمة</p>
+      <input id="player-name" type="text" placeholder="أدخل اسمك" maxlength="20" />
+      <button id="start-btn">ابدأ الرحلة</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+  <script type="module" src="game.js"></script>
+</body>
+</html>

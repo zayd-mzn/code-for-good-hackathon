@@ -1,0 +1,82 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: #0a0a1a;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: 'Tajawal', sans-serif;
+  color: #fff;
+}
+
+#game-container {
+  position: relative;
+  width: 800px;
+  height: 500px;
+}
+
+#game-container canvas {
+  display: block;
+}
+
+#boot-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #0d0d2b 0%, #1a0a2e 50%, #0d1a2b 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  z-index: 10;
+}
+
+#boot-overlay h1 {
+  font-size: 3rem;
+  font-weight: 900;
+  color: #f0c040;
+  text-shadow: 0 0 20px rgba(240,192,64,0.5);
+  letter-spacing: 2px;
+}
+
+#boot-overlay p {
+  font-size: 1.2rem;
+  color: #a0c0ff;
+  margin-top: -10px;
+}
+
+#player-name {
+  padding: 12px 20px;
+  font-size: 1.1rem;
+  font-family: 'Tajawal', sans-serif;
+  background: rgba(255,255,255,0.1);
+  border: 2px solid rgba(240,192,64,0.4);
+  border-radius: 8px;
+  color: #fff;
+  text-align: center;
+  width: 260px;
+  outline: none;
+  direction: rtl;
+}
+
+#player-name:focus { border-color: #f0c040; }
+
+#start-btn {
+  padding: 14px 40px;
+  font-size: 1.2rem;
+  font-family: 'Tajawal', sans-serif;
+  font-weight: 700;
+  background: linear-gradient(135deg, #f0c040, #e08020);
+  border: none;
+  border-radius: 10px;
+  color: #1a0a00;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+  box-shadow: 0 4px 15px rgba(240,192,64,0.3);
+}
+
+#start-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(240,192,64,0.5);
+}
