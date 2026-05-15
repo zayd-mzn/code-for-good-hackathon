@@ -17,7 +17,7 @@ export default class BootScene extends Phaser.Scene {
       });
     }
 
-    this.add.text(width / 2, height / 2 - 60, 'فاتح البرمجيات', {
+    this.add.text(width / 2, height / 2 - 60, 'Taqwa Quest — السعي للتقوى', {
       fontFamily: 'Tajawal', fontSize: '48px', fontStyle: 'bold',
       color: '#f0c040', stroke: '#000', strokeThickness: 4
     }).setOrigin(0.5);

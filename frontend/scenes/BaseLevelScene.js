@@ -90,6 +90,7 @@ export default class BaseLevelScene extends Phaser.Scene {
   setupInput() {
     this.cursors = this.input.keyboard.createCursorKeys();
     this.eKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+    this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
   }
 
   setupHUD(levelLabel) {
@@ -102,7 +103,7 @@ export default class BaseLevelScene extends Phaser.Scene {
       fontFamily: 'Tajawal', fontSize: '14px', color: '#a0c0ff'
     }).setScrollFactor(0).setDepth(30).setOrigin(0.5, 0);
 
-    this.add.text(14, 14, '← → للتحرك  ↑ للقفز  E للحديث', {
+    this.add.text(14, 14, '← → للتحرك  مسافة للقفز  E للحديث', {
       fontFamily: 'Tajawal', fontSize: '11px', color: '#888'
     }).setScrollFactor(0).setDepth(30);
   }
@@ -170,12 +171,12 @@ export default class BaseLevelScene extends Phaser.Scene {
   }
 
   handleMovement() {
-    const { left, right, up } = this.cursors;
+    const { left, right } = this.cursors;
     const onGround = this.player.body.blocked.down;
     if (left.isDown)       { this.player.setVelocityX(-220); this.player.setFlipX(true); }
     else if (right.isDown) { this.player.setVelocityX(220);  this.player.setFlipX(false); }
     else                   { this.player.setVelocityX(0); }
-    if (up.isDown && onGround) this.player.setVelocityY(-700);
+    if (Phaser.Input.Keyboard.JustDown(this.spaceKey) && onGround) this.player.setVelocityY(-700);
   }
 
   checkNPCProximity(npcs) {
