@@ -1,8 +1,8 @@
 import BaseLevelScene from './BaseLevelScene.js';
 
 // Level 1 — الصدق (Honesty)
-// Mission: Sheikh tells you someone lost gold coins → find the Merchant → return coin → +100 تقوى
-// Points only awarded on mission completion, not on initial dialogue choice
+// The child finds a gold coin. They can return it to the merchant or keep it.
+// BOTH choices progress the game. Consequences appear in Level 2.
 
 export default class Level1Scene extends BaseLevelScene {
   constructor() { super('Level1Scene'); }
@@ -10,9 +10,9 @@ export default class Level1Scene extends BaseLevelScene {
   create() {
     this.initLevel();
     this.nextScene = 'Level2Scene';
-    this.spawnX = 80; this.spawnY = 416;
-    this.missionActive = false;   // sent on mission
-    this.coinCollected = false;   // picked up the coin
+    this.spawnX = 80; this.spawnY = 400;
+    this.missionActive = false;
+    this.coinCollected = false;
 
     const W = 1600, H = 500;
     this.cameras.main.setBounds(0, 0, W, H);
@@ -37,28 +37,22 @@ export default class Level1Scene extends BaseLevelScene {
     this.makePlatform(1380, 420, 200,  20);
 
     this.drawLibrary(1390, 420);
-    this.makePlayer(80, 416);
+    this.makePlayer(80, 400);
     this.setupInput();
     this.setupHUD('المرحلة ١ — الصدق');
 
-    // ── NPC 1: Sheikh (start of level, on ground) ────────────────
-    // center y = 460 - 22 = 438
-    this.sheikh = this.makeNPC(300, 438, 0x2ecc71);
+    // ── Sheikh (gives context, sends you on your way) ────────────
+    this.sheikh = this.makeNPC(300, 429, 0x2ecc71);
     this.sheikh.dialogueConfig = {
       npcName: 'الشيخ عبد الله', npcColor: 0x2ecc71,
-      opening: 'السلام عليكم يا فتى! وجدت هذه القطعة الذهبية على الأرض. أعتقد أن التاجر في آخر الطريق هو صاحبها. هل ستوصلها إليه؟',
+      opening: 'السلام عليكم يا فتى! سمعت أن التاجر في آخر الطريق أضاع قطعة ذهبية. إن وجدتها، فالأمر يعود إليك...',
       choices: [
-        { text: 'نعم، سأوصلها إليه فوراً', correct: true },
-        { text: 'لا وقت لديّ الآن', correct: false }
+        { text: 'سأبحث عنها', reply: 'وفقك الله. ستجدها في الطريق.', taqwa: 0, eventData: 'accepted' }
       ],
-      correctReply: 'بارك الله فيك! ستجد القطعة الذهبية في طريقك. أوصلها للتاجر.',
-      wrongReply: 'الصدق والأمانة لا تنتظران. حاول مرة أخرى.',
-      taqwaGain: 0,          // no points yet — mission not done
-      eventName: 'missionAccepted'
+      eventName: 'sheikhDone'
     };
 
-    // ── Gold coin item (mid-level, on platform top=300) ──────────
-    // visible only after mission accepted
+    // ── Gold coin (mid-level) ────────────────────────────────────
     this.coinItem = this.makeCollectible(600, 270, '🪙');
     this.coinItem.setVisible(false);
     this.coinZone = this.makeOverlapZone(600, 270, 36, 36);
@@ -66,57 +60,75 @@ export default class Level1Scene extends BaseLevelScene {
       if (!this.coinCollected && this.missionActive) {
         this.coinCollected = true;
         this.coinItem.setVisible(false);
-        this.showMessage('التقطت القطعة الذهبية! أوصلها للتاجر 🪙');
+        this.showMessage('وجدت القطعة الذهبية! 🪙');
+        this.missionText.setText('🪙 ماذا ستفعل بها؟ تحدث مع التاجر... أو لا تفعل').setVisible(true);
       }
     });
 
-    // ── NPC 2: Merchant (end of level, on platform top=420) ──────
-    // center y = 420 - 22 = 398
-    this.merchant = this.makeNPC(1480, 398, 0xe67e22);
+    // ── Merchant (end of level) — the REAL choice happens here ───
+    this.merchant = this.makeNPC(1480, 389, 0xe67e22);
     this.merchant.dialogueConfig = {
-      npcName: 'التاجر الكريم', npcColor: 0xe67e22,
-      opening: 'أهلاً يا فتى، هل رأيت قطعتي الذهبية؟ أضعتها في الطريق...',
+      npcName: 'التاجر', npcColor: 0xe67e22,
+      opening: 'أهلاً يا فتى... أضعت قطعة ذهبية اليوم. هل رأيتها بالصدفة؟',
       choices: [
-        { text: 'نعم! هذه هي، وجدتها وأحضرتها لك', correct: true },
-        { text: 'لا، لم أرَ شيئاً', correct: false }
+        {
+          text: 'نعم، هذه هي. وجدتها وأحضرتها لك.',
+          reply: 'جزاك الله خيراً يا بني! أنت أمين. لن أنسى هذا المعروف أبداً.',
+          taqwa: 0,
+          eventData: 'returned'
+        },
+        {
+          text: 'لا، لم أرَ شيئاً... (تحتفظ بها)',
+          reply: 'حسناً... الله يعوضني. شكراً لك على أي حال.',
+          taqwa: 50,
+          eventData: 'kept'
+        }
       ],
-      correctReply: 'ما شاء الله! الصدق والأمانة نور. جزاك الله خيراً يا بني! +١٠٠ تقوى',
-      wrongReply: 'الصدق أمانة يا بني. حاول مرة أخرى.',
-      taqwaGain: 100,
-      eventName: 'missionComplete'
+      eventName: 'coinChoice'
     };
-    // Merchant only talkable after coin collected
-    this.merchant._requiresCoin = true;
 
-    this.npcs = [this.sheikh, this.merchant];
-
-    // ── Door on platform top=420 → center y = 390 ────────────────
+    // ── Door (always accessible after coin choice) ───────────────
     this.door = this.add.rectangle(1560, 390, 36, 60, 0x8b4513).setDepth(10);
     this.doorPrompt = this.add.text(1560, 355, 'المرحلة التالية ←', {
       fontFamily: 'Tajawal', fontSize: '14px', color: '#f0c040',
       backgroundColor: '#00000088', padding: { x: 6, y: 3 }
     }).setOrigin(0.5).setDepth(20).setVisible(false);
 
-    // ── Mission HUD hint ─────────────────────────────────────────
     this.missionText = this.add.text(400, 40, '', {
       fontFamily: 'Tajawal', fontSize: '13px', color: '#ffd700',
       backgroundColor: '#00000066', padding: { x: 8, y: 4 }
     }).setScrollFactor(0).setDepth(30).setOrigin(0.5, 0).setVisible(false);
 
+    this.npcs = [this.sheikh, this.merchant];
+    this.choiceMade = false;
+
     // ── Events ───────────────────────────────────────────────────
-    this.events.on('missionAccepted', () => {
+    this.events.on('sheikhDone', () => {
       this.sheikh.done = true;
       this.missionActive = true;
       this.coinItem.setVisible(true);
-      this.missionText.setText('🎯 المهمة: التقط القطعة الذهبية وأوصلها للتاجر').setVisible(true);
+      this.missionText.setText('🎯 ابحث عن القطعة الذهبية في الطريق').setVisible(true);
     });
 
-    this.events.on('missionComplete', (gain) => {
+    this.events.on('coinChoice', (choice) => {
       this.merchant.done = true;
-      this.addTaqwa(gain);
-      this.missionText.setVisible(false);
-      this.tweenSky(this.bg, 0x0a0a2a);
-      this.showMessage('✨ الصدق نور ✨');
+      this.choiceMade = true;
+
+      // Store the decision for future levels
+      this.game.registry.set('level1_choice', choice.eventData);
+
+      if (choice.eventData === 'kept') {
+        // Immediate reward — feels good now
+        this.addTaqwa(50);
+        this.showMessage('+٥٠ تقوى 🪙');
+        this.missionText.setText('احتفظت بالقطعة...').setVisible(true);
+      } else {
+        // No immediate reward — feels like sacrifice
+        this.showMessage('أعدت القطعة لصاحبها');
+        this.missionText.setText('لم تحصل على شيء... لكنك فعلت الصواب').setVisible(true);
+        this.tweenSky(this.bg, 0x0a0a2a);
+      }
+
       this.door.setFillStyle(0xd4a017);
     });
   }
@@ -125,24 +137,15 @@ export default class Level1Scene extends BaseLevelScene {
     if (this.levelComplete) return;
     this.handleMovement();
 
-    // Sheikh: only if mission not yet accepted
-    if (!this.sheikh.done) this.checkNPCProximity([this.sheikh]);
-
-    // Merchant: only if coin collected
-    if (this.coinCollected && !this.merchant.done) {
-      this.checkNPCProximity([this.merchant]);
-    } else if (!this.coinCollected && !this.merchant.done) {
-      // Show "collect coin first" hint if near merchant without coin
-      const dist = Phaser.Math.Distance.Between(
-        this.player.x, this.player.y, this.merchant.npc.x, this.merchant.npc.y
-      );
-      if (dist < 80 && this.missionActive) {
-        this.merchant.prompt.setText('التقط القطعة الذهبية أولاً!').setVisible(true);
-      } else {
-        this.merchant.prompt.setVisible(false);
-      }
+    if (!this.sheikh.done) {
+      this.checkNPCProximity([this.sheikh]);
     }
 
-    if (this.merchant.done) this.checkDoor(this.door, this.doorPrompt);
+    // Merchant only talkable after coin collected
+    if (this.coinCollected && !this.merchant.done) {
+      this.checkNPCProximity([this.merchant]);
+    }
+
+    if (this.choiceMade) this.checkDoor(this.door, this.doorPrompt);
   }
 }

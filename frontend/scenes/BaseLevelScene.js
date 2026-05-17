@@ -1,7 +1,7 @@
 // Shared base for all level scenes
 export default class BaseLevelScene extends Phaser.Scene {
   initLevel() {
-    this.taqwa = 0;
+    this.taqwa = this.game.registry.get('totalTaqwa') || 0;
     this.levelComplete = false;
     this.pendingDialogues = 0; // how many NPCs must be talked to
     this.completedDialogues = 0;
@@ -21,14 +21,13 @@ export default class BaseLevelScene extends Phaser.Scene {
   }
 
   makePlayer(x, y) {
-    if (!this.textures.exists('player')) {
-      const g = this.make.graphics({ add: false });
-      g.fillStyle(0x00e5ff); g.fillRect(0, 0, 28, 44);
-      g.fillStyle(0xffd700); g.fillRect(6, 4, 16, 16);
-      g.generateTexture('player', 28, 44); g.destroy();
+    if (!this.anims.exists('walk')) {
+      this.anims.create({ key: 'walk', frames: this.anims.generateFrameNumbers('player', { start: 0, end: 4 }), frameRate: 10, repeat: -1 });
+      this.anims.create({ key: 'idle', frames: [{ key: 'player', frame: 0 }], frameRate: 1 });
     }
     this.player = this.physics.add.sprite(x, y, 'player')
-      .setCollideWorldBounds(true).setDepth(10);
+      .setCollideWorldBounds(true).setDepth(15).setScale(1);
+    this.player.body.setSize(40, 58).setOffset(12, 6);
     this.physics.add.collider(this.player, this.platforms);
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
   }
@@ -37,13 +36,13 @@ export default class BaseLevelScene extends Phaser.Scene {
     const key = 'npc_' + color.toString(16);
     if (!this.textures.exists(key)) {
       const g = this.make.graphics({ add: false });
-      g.fillStyle(color);    g.fillRect(0, 0, 28, 44);
-      g.fillStyle(0xf5cba7); g.fillRect(6, 4, 16, 16);
-      g.fillStyle(0xffffff); g.fillRect(4, 20, 20, 24);
-      g.generateTexture(key, 28, 44); g.destroy();
+      g.fillStyle(color);    g.fillRect(0, 0, 40, 62);
+      g.fillStyle(0xf5cba7); g.fillRect(8, 4, 24, 22);
+      g.fillStyle(0xffffff); g.fillRect(6, 28, 28, 34);
+      g.generateTexture(key, 40, 62); g.destroy();
     }
     const npc = this.physics.add.staticSprite(x, y, key).setDepth(10);
-    const prompt = this.add.text(x, y - 50, 'اضغط [E] للحديث', {
+    const prompt = this.add.text(x, y - 60, 'اضغط [E] للحديث', {
       fontFamily: 'Tajawal', fontSize: '13px', color: '#f0c040',
       backgroundColor: '#00000088', padding: { x: 5, y: 3 }
     }).setOrigin(0.5).setDepth(20).setVisible(false);
@@ -171,12 +170,12 @@ export default class BaseLevelScene extends Phaser.Scene {
   }
 
   handleMovement() {
-    const { left, right } = this.cursors;
+    const { left, right, up } = this.cursors;
     const onGround = this.player.body.blocked.down;
-    if (left.isDown)       { this.player.setVelocityX(-220); this.player.setFlipX(true); }
-    else if (right.isDown) { this.player.setVelocityX(220);  this.player.setFlipX(false); }
-    else                   { this.player.setVelocityX(0); }
-    if (Phaser.Input.Keyboard.JustDown(this.spaceKey) && onGround) this.player.setVelocityY(-700);
+    if (left.isDown)       { this.player.setVelocityX(-220); this.player.setFlipX(true); this.player.anims.play('walk', true); }
+    else if (right.isDown) { this.player.setVelocityX(220);  this.player.setFlipX(false); this.player.anims.play('walk', true); }
+    else                   { this.player.setVelocityX(0); this.player.anims.play('idle', true); }
+    if (up.isDown && onGround) this.player.setVelocityY(-850);
   }
 
   checkNPCProximity(npcs) {
@@ -203,6 +202,7 @@ export default class BaseLevelScene extends Phaser.Scene {
     doorPrompt.setVisible(near);
     if (near && Phaser.Input.Keyboard.JustDown(this.eKey)) {
       this.levelComplete = true;
+      this.game.registry.set('totalTaqwa', this.taqwa);
       this.scene.start(this.nextScene, {
         taqwa: this.taqwa,
         playerName: this.game.registry.get('playerName')

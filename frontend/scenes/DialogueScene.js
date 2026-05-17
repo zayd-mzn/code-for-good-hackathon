@@ -1,4 +1,4 @@
-// Reusable dialogue scene — receives config via scene data
+// Reusable dialogue scene — both choices proceed (no "try again" loop)
 export default class DialogueScene extends Phaser.Scene {
   constructor() { super('DialogueScene'); }
 
@@ -7,10 +7,7 @@ export default class DialogueScene extends Phaser.Scene {
     this.npcName = data.npcName || 'شخصية';
     this.npcColor = data.npcColor || 0x2ecc71;
     this.opening = data.opening;
-    this.choices = data.choices;           // [{text, correct}]
-    this.correctReply = data.correctReply;
-    this.wrongReply = data.wrongReply;
-    this.taqwaGain = data.taqwaGain || 100;
+    this.choices = data.choices; // [{text, reply, taqwa, eventData}]
     this.eventName = data.eventName || 'dialogueComplete';
   }
 
@@ -21,7 +18,6 @@ export default class DialogueScene extends Phaser.Scene {
     this.add.rectangle(W / 2, panelY + panelH / 2, W, panelH, 0x0d1a3a, 0.95);
     this.add.rectangle(W / 2, panelY, W, 3, 0xf0c040);
 
-    // Portrait
     const p = this.add.graphics();
     p.fillStyle(this.npcColor); p.fillRect(20, panelY + 20, 60, 80);
     p.fillStyle(0xf5cba7);     p.fillRect(30, panelY + 24, 40, 30);
@@ -70,33 +66,27 @@ export default class DialogueScene extends Phaser.Scene {
     this.choiceContainer.setVisible(true).removeAll(true);
     const panelY = 500 - 210;
     this.choices.forEach((c, i) => {
-      const y = panelY + 130 + i * 46;
-      const bg = this.add.rectangle(400, y, 620, 38,
-        c.correct ? 0x1a4a2a : 0x4a1a1a, 0.9).setInteractive({ useHandCursor: true });
+      const y = panelY + 120 + i * 46;
+      const bg = this.add.rectangle(400, y, 620, 38, 0x1a2a4a, 0.9)
+        .setInteractive({ useHandCursor: true });
       const lbl = this.add.text(400, y, c.text, {
         fontFamily: 'Tajawal', fontSize: '15px', color: '#fff'
       }).setOrigin(0.5);
-      bg.on('pointerover', () => bg.setFillStyle(c.correct ? 0x2a7a3a : 0x7a2a2a));
-      bg.on('pointerout',  () => bg.setFillStyle(c.correct ? 0x1a4a2a : 0x4a1a1a));
-      bg.on('pointerdown', () => this._onChoice(c.correct));
+      bg.on('pointerover', () => bg.setFillStyle(0x2a4a6a));
+      bg.on('pointerout',  () => bg.setFillStyle(0x1a2a4a));
+      bg.on('pointerdown', () => this._onChoice(c));
       this.choiceContainer.add([bg, lbl]);
     });
   }
 
-  _onChoice(correct) {
+  _onChoice(choice) {
     this.choiceContainer.setVisible(false);
-    if (correct) {
-      this._showLine(this.correctReply, () => {
-        this.time.delayedCall(800, () => {
-          this.scene.stop('DialogueScene');
-          this.scene.resume(this.gameScene.scene.key);
-          this.gameScene.events.emit(this.eventName, this.taqwaGain);
-        });
+    this._showLine(choice.reply, () => {
+      this.time.delayedCall(800, () => {
+        this.scene.stop('DialogueScene');
+        this.scene.resume(this.gameScene.scene.key);
+        this.gameScene.events.emit(this.eventName, choice);
       });
-    } else {
-      this._showLine(this.wrongReply, () =>
-        this.time.delayedCall(1000, () => this._showChoices())
-      );
-    }
+    });
   }
 }

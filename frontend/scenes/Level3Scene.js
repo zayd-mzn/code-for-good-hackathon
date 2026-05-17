@@ -1,8 +1,10 @@
 import BaseLevelScene from './BaseLevelScene.js';
 
 // Level 3 — بر الوالدين
-// Mission A: Mother asks you to fetch her bag → collect bag → return to mother → +120 تقوى
-// Mission B: Father asks why you were late → honest answer → +120 تقوى
+// CONSEQUENCES:
+//   - If helped old man in L2 → he appears here briefly to thank you, gives +30 bonus
+//   - If refused old man in L2 → you see him struggling alone (guilt moment)
+// Own missions: Mother's bag + Father's question
 
 export default class Level3Scene extends BaseLevelScene {
   constructor() { super('Level3Scene'); }
@@ -10,7 +12,7 @@ export default class Level3Scene extends BaseLevelScene {
   create() {
     this.initLevel();
     this.nextScene = 'EndScene';
-    this.spawnX = 80; this.spawnY = 700;
+    this.spawnX = 80; this.spawnY = 690;
     this.bagCollected = false;
     this.missionAActive = false;
     this.missionADone = false;
@@ -44,67 +46,76 @@ export default class Level3Scene extends BaseLevelScene {
     this.makePlatform(1740, 200, 220, 20, 0x8a6898);
 
     this.drawLibrary(1760, 200);
-
-    // No overlay — sky IS the bg color
-    this.makePlayer(80, 700);
+    this.makePlayer(80, 690);
     this.setupInput();
     this.setupHUD('المرحلة ٣ — بر الوالدين');
 
-    this.makeSpike(200,  744, 64);
-    this.makeSpike(550,  744, 48);
-    this.makeSpike(750,  744, 64);
-    this.makeSpike(1100, 744, 80);
-    this.makeSpike(1500, 744, 48);
+    // Spikes covering the entire ground — forces climbing
+    for (let sx = 150; sx < 1900; sx += 80) {
+      this.makeSpike(sx, 744, 64);
+    }
 
-    this.movingPlatforms = this.physics.add.group();
-    this._addMovingPlatform(1470, 240, 120, 20, 0x8a6898, 'x', 1380, 1540, 70);
-    this.physics.add.collider(this.player, this.movingPlatforms);
+    // ── CONSEQUENCE from Level 2 ─────────────────────────────────
+    const helpedOldMan = this.game.registry.get('level2_helped_oldman');
+    if (helpedOldMan === true) {
+      // Old man appears at start, thanks you, gives bonus
+      this.oldManReturn = this.makeNPC(180, 729, 0xe67e22);
+      this.oldManReturn.dialogueConfig = {
+        npcName: 'الشيخ الكبير', npcColor: 0xe67e22,
+        opening: 'يا بني! أنت من ساعدني بالأمس. وجدت في مخطوطاتي حكمة أريد أن أهديك إياها: "من يسّر على معسر، يسّر الله عليه." خذ هذا.',
+        choices: [
+          { text: 'شكراً يا شيخ!', reply: 'بارك الله فيك. المعروف لا يضيع أبداً.', taqwa: 30, eventData: 'thanked' }
+        ],
+        eventName: 'oldManBonus'
+      };
+      this.events.on('oldManBonus', (choice) => {
+        this.oldManReturn.done = true;
+        this.addTaqwa(choice.taqwa);
+        this.showMessage('المعروف يعود! +٣٠ تقوى');
+      });
+    } else if (helpedOldMan === false) {
+      // Old man is here, struggling alone — guilt moment
+      const gfx = this.add.graphics().setDepth(8);
+      gfx.fillStyle(0xe67e22, 0.5); gfx.fillRect(160, 720, 28, 44);
+      this.add.text(180, 700, '...أبحث وحدي', {
+        fontFamily: 'Tajawal', fontSize: '11px', color: '#888',
+        backgroundColor: '#00000066', padding: { x: 4, y: 2 }
+      }).setOrigin(0.5).setDepth(9);
+    }
 
-    // ── NPC 1: Mother — platform top=440 → center y = 418 ────────
-    this.motherNPC = this.makeNPC(660, 418, 0xe91e8c);
+    // ── Mother NPC ───────────────────────────────────────────────
+    this.motherNPC = this.makeNPC(660, 409, 0xe91e8c);
     this.motherNPC.dialogueConfig = {
-      npcName: 'الأم الحنون', npcColor: 0xe91e8c,
-      opening: 'يا بني، تركت حقيبتي الثقيلة في منتصف الطريق ولا أستطيع الوصول إليها. هل تحضرها لي؟',
+      npcName: 'الأم', npcColor: 0xe91e8c,
+      opening: 'يا بني، تركت حقيبتي الثقيلة في منتصف الطريق. هل تحضرها لي؟',
       choices: [
-        { text: 'بكل سرور يا أمي، سأحضرها لك الآن', correct: true },
-        { text: 'أنا مشغول الآن، ربما لاحقاً', correct: false }
+        { text: 'بكل سرور يا أمي!', reply: 'بارك الله فيك! ستجدها في الأعلى.', taqwa: 0, eventData: 'accepted' },
+        { text: 'أنا متعب يا أمي...', reply: '...حسناً يا بني. سأذهب بنفسي.', taqwa: 0, eventData: 'refused' }
       ],
-      correctReply: 'بارك الله فيك! ستجد الحقيبة في منتصف الطريق. أعد إليّ بها.',
-      wrongReply: 'الجنة تحت أقدام الأمهات. لا تؤخر برّها. حاول مرة أخرى.',
-      taqwaGain: 0,
-      eventName: 'npc3_missionAccepted'
+      eventName: 'motherChoice'
     };
     this.motherNPC.returnDialogueConfig = {
-      npcName: 'الأم الحنون', npcColor: 0xe91e8c,
-      opening: 'هل أحضرت الحقيبة يا بني؟',
+      npcName: 'الأم', npcColor: 0xe91e8c,
+      opening: 'أحضرتها! تعال هنا يا حبيبي.',
       choices: [
-        { text: 'نعم يا أمي، هذه هي!', correct: true },
-        { text: 'لم أجدها بعد', correct: false }
+        { text: 'تفضلي يا أمي', reply: 'رضا الله في رضا الوالدين. أنت فخري يا بني.', taqwa: 120, eventData: 'delivered' }
       ],
-      correctReply: 'رضا الله في رضا الوالدين. جزاك الله خيراً! +١٢٠ تقوى',
-      wrongReply: 'الحقيبة في منتصف الطريق. ابحث جيداً.',
-      taqwaGain: 120,
-      eventName: 'npc3_missionComplete'
+      eventName: 'motherDone'
     };
 
-    // ── NPC 2: Father — platform top=300 → center y = 278 ────────
-    this.fatherNPC = this.makeNPC(1200, 278, 0x3498db);
+    // ── Father NPC ───────────────────────────────────────────────
+    this.fatherNPC = this.makeNPC(1200, 269, 0x3498db);
     this.fatherNPC.dialogueConfig = {
-      npcName: 'الأب الحكيم', npcColor: 0x3498db,
-      opening: 'يا بني، قبل أن تكمل طريقك، علّمني دعاءً يحفظنا جميعاً. ما الدعاء الذي تقوله عند الخروج من البيت؟',
+      npcName: 'الأب', npcColor: 0x3498db,
+      opening: 'يا بني، أخبرني — ما الدعاء الذي تقوله عند الخروج من البيت؟',
       choices: [
-        { text: 'بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله', correct: true },
-        { text: 'الحمد لله رب العالمين', correct: false }
+        { text: 'بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله', reply: 'أحسنت! من قاله كُفي وحُفظ. بارك الله فيك.', taqwa: 120, eventData: 'correct' },
+        { text: 'لا أعرف يا أبي، علّمني', reply: 'هو: بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله. احفظه يا بني.', taqwa: 60, eventData: 'learned' }
       ],
-      correctReply: 'أحسنت يا بني! هذا دعاء الخروج. من قاله كُفي وحُفظ. بارك الله فيك. +١٢٠ تقوى',
-      wrongReply: 'الحمد لله دعاء عظيم، لكن دعاء الخروج من البيت له لفظ خاص. حاول مرة أخرى.',
-      taqwaGain: 120,
-      eventName: 'npc3_2Done'
+      eventName: 'fatherDone'
     };
 
-    this.npcs = [this.motherNPC, this.fatherNPC];
-
-    // ── Bag item — platform top=300 at x=820 → float at y=270 ────
+    // ── Bag item ─────────────────────────────────────────────────
     this.bagItem = this.makeCollectible(900, 270, '👜');
     this.bagItem.setVisible(false);
     const bagZone = this.makeOverlapZone(900, 270, 36, 36);
@@ -112,7 +123,6 @@ export default class Level3Scene extends BaseLevelScene {
       if (!this.bagCollected && this.missionAActive) {
         this.bagCollected = true;
         this.bagItem.setVisible(false);
-        this.missionText.setText('✅ عد إلى الأم!');
         this.showMessage('التقطت الحقيبة! عد إلى أمك 👜');
         this.motherNPC.done = false;
         this.motherNPC.dialogueConfig = this.motherNPC.returnDialogueConfig;
@@ -125,33 +135,51 @@ export default class Level3Scene extends BaseLevelScene {
       backgroundColor: '#00000066', padding: { x: 8, y: 4 }
     }).setScrollFactor(0).setDepth(30).setOrigin(0.5, 0).setVisible(false);
 
-    // ── Door on final platform top=80 → center y = 50 ────────────
+    // ── Door ─────────────────────────────────────────────────────
     this.door = this.add.rectangle(1920, 170, 36, 60, 0x8b4513).setDepth(10);
     this.doorPrompt = this.add.text(1920, 135, 'أكمل الرحلة ←', {
       fontFamily: 'Tajawal', fontSize: '14px', color: '#f0c040',
       backgroundColor: '#00000088', padding: { x: 6, y: 3 }
     }).setOrigin(0.5).setDepth(20).setVisible(false);
 
+    this.npcs = [this.motherNPC, this.fatherNPC];
+    if (this.oldManReturn) this.npcs.push(this.oldManReturn);
+
     // ── Events ───────────────────────────────────────────────────
-    this.events.on('npc3_missionAccepted', () => {
+    this.events.on('motherChoice', (choice) => {
       this.motherNPC.done = true;
-      this.missionAActive = true;
-      this.bagItem.setVisible(true);
-      this.missionText.setText('🎯 المهمة: أحضر الحقيبة لأمك').setVisible(true);
+      if (choice.eventData === 'accepted') {
+        this.missionAActive = true;
+        this.bagItem.setVisible(true);
+        this.missionText.setText('🎯 أحضر الحقيبة لأمك').setVisible(true);
+      } else {
+        // Refused — mother goes alone. Guilt + less taqwa.
+        this.missionADone = true;
+        this.game.registry.set('level3_helped_mother', false);
+        this.showMessage('أمك ذهبت وحدها...');
+        this._checkComplete();
+      }
     });
 
-    this.events.on('npc3_missionComplete', (gain) => {
+    this.events.on('motherDone', (choice) => {
       this.motherNPC.done = true;
       this.missionADone = true;
-      this.addTaqwa(gain);
+      this.addTaqwa(choice.taqwa);
       this.missionText.setVisible(false);
+      this.game.registry.set('level3_helped_mother', true);
+      this.showMessage('+١٢٠ تقوى! رضا الوالدين ✨');
       this._checkComplete();
     });
 
-    this.events.on('npc3_2Done', (gain) => {
+    this.events.on('fatherDone', (choice) => {
       this.fatherNPC.done = true;
       this.missionBDone = true;
-      this.addTaqwa(gain);
+      this.addTaqwa(choice.taqwa);
+      if (choice.eventData === 'learned') {
+        this.showMessage('تعلمت الدعاء! +٦٠ تقوى');
+      } else {
+        this.showMessage('+١٢٠ تقوى! ');
+      }
       this._checkComplete();
     });
   }
@@ -159,40 +187,15 @@ export default class Level3Scene extends BaseLevelScene {
   _checkComplete() {
     if (!this.missionADone || !this.missionBDone) return;
     this.tweenSky(this.bg, 0x4a90d9);
-    this.showMessage('✨ السماء أشرقت بالخير ✨');
+    this.showMessage('✨ السماء أشرقت ✨');
     this.door.setFillStyle(0xd4a017);
-  }
-
-  _addMovingPlatform(x, y, w, h, color, axis, min, max, speed) {
-    const key = 'mp3_' + x + '_' + y;
-    if (!this.textures.exists(key)) {
-      const g = this.make.graphics({ add: false });
-      g.fillStyle(color); g.fillRect(0, 0, w, h);
-      g.fillStyle(0xffffff, 0.2); g.fillRect(0, 0, w, 4);
-      g.generateTexture(key, w, h); g.destroy();
-    }
-    const plat = this.physics.add.image(x, y, key).setImmovable(true).setDepth(7);
-    plat.body.allowGravity = false;
-    plat.setVelocity(axis === 'x' ? speed : 0, axis === 'y' ? speed : 0);
-    plat._axis = axis; plat._min = min; plat._max = max;
-    this.movingPlatforms.add(plat);
+    this.doorOpen = true;
   }
 
   update() {
     if (this.levelComplete) return;
     this.handleMovement();
     this.checkNPCProximity(this.npcs);
-
-    this.movingPlatforms.getChildren().forEach(p => {
-      if (p._axis === 'x') {
-        if (p.x <= p._min) p.setVelocityX(Math.abs(p.body.velocity.x));
-        if (p.x >= p._max) p.setVelocityX(-Math.abs(p.body.velocity.x));
-      } else {
-        if (p.y <= p._min) p.setVelocityY(Math.abs(p.body.velocity.y));
-        if (p.y >= p._max) p.setVelocityY(-Math.abs(p.body.velocity.y));
-      }
-    });
-
-    if (this.missionADone && this.missionBDone) this.checkDoor(this.door, this.doorPrompt);
+    if (this.doorOpen) this.checkDoor(this.door, this.doorPrompt);
   }
 }

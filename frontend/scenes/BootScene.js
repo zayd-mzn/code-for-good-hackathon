@@ -1,6 +1,10 @@
 export default class BootScene extends Phaser.Scene {
   constructor() { super('BootScene'); }
 
+  preload() {
+    this.load.spritesheet('player', 'assets/walk.png', { frameWidth: 64, frameHeight: 64 });
+  }
+
   create() {
     // Brief animated intro then go to game
     const { width, height } = this.scale;
